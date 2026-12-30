@@ -490,7 +490,7 @@
 
     let appData = FALLBACK_DATA;
     let currentService = getAutoService();
-    const fontSizes = { hymn: 16, bible: 16, notice: 14 };
+    const fontSizes = { order: 15, hymn: 16, bible: 16, notice: 14 };
 
     // 주일 오전 08:00(2부), 10:20(3부) 자동 전환 로직
     function getAutoService() {
@@ -555,6 +555,10 @@
     }
 
     function renderOrder() {
+      const sz = fontSizes.order;
+      document.getElementById("sermon-title").style.fontSize = `${sz + 2}px`;
+      document.getElementById("sermon-ref").style.fontSize = `${Math.max(12, sz - 2)}px`;
+
       const svc = (appData.services && appData.services[currentService]) || {};
       const items = [
         { num: "01", title: "경배와 찬양", sub: "" },
@@ -575,11 +579,11 @@
         <div class="order-item ${it.page ? "clickable" : ""}" ${it.page ? `onclick="goPage(${it.page})"` : ""}>
           <div class="order-num">${it.num}</div>
           <div class="order-body">
-            <div class="order-title-row">
+            <div class="order-title-row" style="font-size:${sz}px">
               <span>${it.title}</span>
               ${it.stand ? STAND_ICON : ""}
             </div>
-            ${it.sub ? `<div class="order-sub">${it.sub}</div>` : ""}
+            ${it.sub ? `<div class="order-sub" style="font-size:${Math.max(11, sz - 2.5)}px">${it.sub}</div>` : ""}
           </div>
           ${it.badge ? `<div class="order-badge">${it.badge}</div>` : ""}
         </div>
@@ -674,6 +678,7 @@
 
     function changeFont(target, delta) {
       fontSizes[target] = Math.min(24, Math.max(12, fontSizes[target] + delta));
+      if (target === "order") renderOrder();
       if (target === "hymn") renderHymn();
       if (target === "bible") renderBible();
       if (target === "notice") renderNotices();
@@ -699,5 +704,3 @@
   </script>
 </body>
 </html>
-
-```
