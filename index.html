@@ -226,16 +226,16 @@
     .verse-label { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
     .verse-text { line-height: 1.8; white-space: pre-line; color: var(--text); }
 
-    /* 3페이지 광고 박스 카드 */
-    .ad-list { display: flex; flex-direction: column; gap: 12px; }
-    .ad-card {
+    /* 3페이지 광고(소식) 박스 카드 - 광고차단기 우회용 notice- 클래스 */
+    .notice-list { display: flex; flex-direction: column; gap: 12px; }
+    .notice-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 15px 16px;
       box-shadow: 0 2px 6px rgba(20, 33, 61, 0.04);
     }
-    .ad-tag {
+    .notice-tag {
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
@@ -245,8 +245,8 @@
       border-radius: 6px;
       margin-bottom: 7px;
     }
-    .ad-title { font-size: 15.5px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
-    .ad-body { font-size: 13.5px; color: #3d4452; line-height: 1.6; white-space: pre-line; }
+    .notice-title { font-size: 15.5px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .notice-body { font-size: 13.5px; color: #3d4452; line-height: 1.7; white-space: pre-line; }
 
     /* 4페이지 성경 본문 */
     .bible-card {
@@ -355,7 +355,7 @@
           <div class="sub-title">교회 소식 · 광고</div>
           <button class="home-btn" onclick="goPage(1)">← 홈으로</button>
         </div>
-        <div class="ad-list" id="ad-list"></div>
+        <div class="notice-list" id="notice-list"></div>
       </section>
 
       <!-- 4페이지: 성경 본문 -->
@@ -495,6 +495,24 @@
       return "1";
     }
 
+    // 광고 본문 항목별 자동 줄바꿈 포맷터
+    function formatNoticeBody(text) {
+      if (!text) return "";
+      let formatted = String(text);
+
+      // 1) 주요 항목 라벨 앞에서 줄바꿈
+      formatted = formatted.replace(/\s*(일시\s*\/\s*장소:|일시:|장소:|문의:|대상자?:|내용:|졸업\s*예배:|진급\s*예배:|원로장로\s*대상자:|은퇴장로\s*대상자:|※)/g, "\n$1");
+
+      // 2) 항목 구분용 슬래시(" / ")를 줄바꿈으로 정리
+      formatted = formatted.replace(/\s+\/\s+/g, "\n");
+
+      // 3) "일시\n장소:" 처럼 쪼개진 부분만 다시 "일시 / 장소:"로 복원
+      formatted = formatted.replace(/일시\s*\n\s*장소:/g, "일시 / 장소:");
+
+      // 4) 맨 앞/중복 줄바꿈 정리
+      return formatted.replace(/\n{2,}/g, "\n").trim();
+    }
+
     function renderAll() {
       document.getElementById("bulletin-date").textContent = appData.date || "";
       document.getElementById("church-motto").textContent = appData.motto || "";
@@ -511,7 +529,7 @@
 
       renderOrder();
       renderHymn();
-      renderAds();
+      renderNotices();
       renderBible();
     }
 
@@ -562,18 +580,18 @@
       `;
     }
 
-    function renderAds() {
-      const ads = appData.announcements || [];
-      const list = document.getElementById("ad-list");
-      if (!ads.length) {
-        list.innerHTML = `<div class="ad-card"><div class="ad-body">등록된 광고가 없습니다.</div></div>`;
+    function renderNotices() {
+      const notices = appData.announcements || [];
+      const list = document.getElementById("notice-list");
+      if (!notices.length) {
+        list.innerHTML = `<div class="notice-card"><div class="notice-body">등록된 광고가 없습니다.</div></div>`;
         return;
       }
-      list.innerHTML = ads.map(ad => `
-        <article class="ad-card">
-          ${ad.tag ? `<span class="ad-tag">${ad.tag}</span>` : ""}
-          <h3 class="ad-title">${ad.title || ""}</h3>
-          <p class="ad-body">${ad.body || ""}</p>
+      list.innerHTML = notices.map(item => `
+        <article class="notice-card">
+          ${item.tag ? `<span class="notice-tag">${item.tag}</span>` : ""}
+          <h3 class="notice-title">${item.title || ""}</h3>
+          <p class="notice-body">${formatNoticeBody(item.body || "")}</p>
         </article>
       `).join("");
     }
