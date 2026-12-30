@@ -498,7 +498,7 @@
       return "1";
     }
 
-    // 광고 본문 자동 줄바꿈 + 일시/장소 분리 + 라벨 볼드체 포맷터
+    // 광고 본문 자동 줄바꿈 + 일시/장소 분리 + 점 제거 + 모든 분류 라벨 볼드체
     function formatNoticeBody(text) {
       if (!text) return "";
       let s = String(text);
@@ -509,17 +509,29 @@
       // 1) "일시 / 장소: A / B" 형태를 "일시: A\n장소: B"로 분리
       s = s.replace(/일시\s*\/\s*장소\s*:\s*([^/\n]+?)\s*\/\s*([^/\n]+)/g, "일시: $1\n장소: $2");
 
-      // 2) 주요 항목 라벨 앞에서 줄바꿈
-      s = s.replace(/\s*(일시:|장소:|문의:|대상자?:|내용:|졸업\s*예배:|진급\s*예배:|원로장로\s*대상자:|은퇴장로\s*대상자:|※)/g, "\n$1");
+      // 2) 줄 시작이나 중간에 들어있는 글머리 기호(점) 제거 (•, ·, ▪, ▫ 등)
+      s = s.replace(/(?:^|\n)\s*[•·▪▫●◦-]\s*/g, "\n");
+      s = s.replace(/\s+[•·▪▫●◦]\s+/g, "\n");
 
       // 3) 항목 구분용 슬래시(" / ")를 줄바꿈으로 정리
       s = s.replace(/\s+\/\s+/g, "\n");
 
-      // 4) 중복 줄바꿈 정리
+      // 4) "접수:", "기간:", "모집:", "이용료:" 등 [단어:] 형태나 "※" 앞에서 줄바꿈
+      s = s.replace(/\s*(※)/g, "\n$1");
+      s = s.replace(/(?<!^|\n)\s*([가-힣a-zA-Z0-9\s]{1,12}:)/g, (match, label) => {
+        // 시간 표기(예: 10:00)나 URL(http:)은 줄바꿈하지 않음
+        if (/^\d+:$/.test(label.trim()) || /https?:$/i.test(label.trim())) return match;
+        return `\n${label.trim()}`;
+      });
+
+      // 5) 중복 줄바꿈 및 공백 정리
       s = s.replace(/\n{2,}/g, "\n").trim();
 
-      // 5) 라벨 볼드체 처리
-      s = s.replace(/^(일시:|장소:|문의:|대상자?:|내용:|졸업\s*예배:|진급\s*예배:|원로장로\s*대상자:|은퇴장로\s*대상자:)/gm, "<strong>$1</strong>");
+      // 6) 각 줄의 맨 앞에 나오는 모든 분류 라벨(예: 일시:, 접수:, 기간:, 모집:, 이용료: 등) 볼드체 처리
+      s = s.replace(/^([가-힣a-zA-Z0-9\s]{1,15}:)/gm, (match, label) => {
+        if (/^\d+:$/.test(label.trim()) || /https?:$/i.test(label.trim())) return match;
+        return `<strong>${label}</strong>`;
+      });
 
       return s;
     }
