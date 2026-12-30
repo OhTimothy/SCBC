@@ -156,13 +156,28 @@ def main():
 """
     contents.append(prompt)
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=contents,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json"
-        ),
-    )
+    import time
+
+    response = None
+    for attempt in range(3):
+        try:
+            response = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json"
+                ),
+            )
+            break
+        except Exception as e:
+            if "503" in str(e) or "UNAVAILABLE" in str(e):
+                print(f"서버 일시 과부하(503). 15초 후 재시도합니다... ({attempt + 1}/3)")
+                time.sleep(15)
+            else:
+                raise
+
+    if response is None:
+        raise RuntimeError("3회 재시도에도 Gemini 서버 응답이 없습니다.")
 
     data = json.loads(response.text)
 
