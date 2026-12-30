@@ -502,7 +502,7 @@
       return "1";
     }
 
-    // 광고 본문 안전 포맷터 (일시/장소 분리 + 라벨 앞 점(•) 추가 + 볼드체)
+    // 광고 본문 안전 포맷터 (일시/장소 분리 + 라벨 앞 점(•) + 볼드체 + URL/전화번호 자동 링크)
     function formatNoticeBody(text) {
       if (!text) return "";
       let s = String(text);
@@ -522,10 +522,27 @@
         .map(line => line.replace(/^[•·▪▫●◦\-]\s*/, "").trim())
         .filter(line => line.length > 0 && !/^[•·▪▫●◦\-]$/.test(line));
 
-      // 4) 분류 라벨(예: 일시:, 장소:, 문의:, 접수:, 기간:, 모집:, 이용료:, 대상: 등) 앞에 '• ' 붙이고 볼드체 처리
+      // 4) 분류 라벨 볼드체 + URL 링크 + 전화번호 링크(지역번호 없으면 031 자동 추가)
       const formattedLines = lines.map(line => {
+        // URL(http://, https://, www.)을 클릭 가능한 링크로 변환
+        line = line.replace(/(https?:\/\/[^\s<)]+|www\.[^\s<)]+)/gi, (url) => {
+          const href = url.startsWith("http") ? url : `https://${url}`;
+          return `<a href="${href}" target="_blank" rel="noopener" style="color:var(--navy); text-decoration:underline; font-weight:600;">${url}</a>`;
+        });
+
+        // 전화번호를 클릭 시 바로 걸리는 tel: 링크로 변환
+        // Case A: 010-1234-5678, 031-2299-154, 02-123-4567 등 지역/휴대폰 번호 포함
+        line = line.replace(/(?<!\d)(0\d{1,2}-\d{3,4}-\d{3,4})(?!\d)/g, (num) => {
+          return `<a href="tel:${num}" style="color:var(--navy); text-decoration:underline; font-weight:600;">${num}</a>`;
+        });
+
+        // Case B: 지역번호 없이 국번-번호만 있는 경우 (예: 2299-154, 229-9154) -> 앞에 031- 자동 추가
+        line = line.replace(/(?<!\d|-)(\d{3,4}-\d{3,4})(?!\d|-)/g, (num) => {
+          return `<a href="tel:031-${num}" style="color:var(--navy); text-decoration:underline; font-weight:600;">${num}</a>`;
+        });
+
+        // 분류 라벨(예: 일시:, 장소:, 문의:, 접수:, 기간:, 모집:, 이용료:, 대상: 등) 앞에 금색 점(•) + 볼드체
         return line.replace(/^([가-힣a-zA-Z0-9\s]{1,12}:)/, (match, label) => {
-          // 시간(10:00)이나 URL(http:)은 제외
           if (/^\d+:$/.test(label.trim()) || /https?:$/i.test(label.trim())) return match;
           return `<span style="color:var(--gold); font-weight:700; margin-right:4px;">•</span><strong>${label}</strong>`;
         });
