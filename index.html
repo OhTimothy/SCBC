@@ -505,11 +505,6 @@
         document.getElementById("weekly-board-link").href = appData.sourceUrl;
       }
 
-      if (typeof renderOrder === "function") renderOrder();
-      if (typeof renderHymn === "function") renderHymn();
-      if (typeof renderAnnouncements === "function") renderAnnouncements();
-      if (typeof renderBible === "function") renderBible();
-    }
       document.querySelectorAll(".service-tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.service === currentService);
       });
