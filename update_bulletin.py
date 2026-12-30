@@ -147,7 +147,8 @@ def main():
         raise ValueError(f"주보 파일(이미지/PDF)이 없습니다: {post_link}")
 
     contents = []
-    for idx, url in enumerate(file_urls[:6]):
+    # 주보가 6장을 넘어가도 모든 소식 페이지가 포함되도록 최대 8장까지 전달
+    for idx, url in enumerate(file_urls[:8]):
         path, mime = download_file(url, idx)
         with open(path, "rb") as f:
             contents.append(types.Part.from_bytes(data=f.read(), mime_type=mime))
@@ -156,7 +157,10 @@ def main():
 첨부한 수원중앙침례교회 주보를 읽고 아래 JSON 형식으로만 정확히 추출하세요.
 주의:
 - 주보에 없는 담당자/광고 내용은 임의로 지어내지 말고 빈 문자열("")이나 빈 배열([])로 두세요.
-- 광고(announcements)는 주보의 모든 페이지(특히 소식/광고란)에 있는 모든 항목을 빠짐없이 하나씩 배열에 넣으세요. "예배", "모임", "모집", "안내", "교육" 등 적절한 tag를 붙이고, 제목(title)과 본문(body)을 그대로 추출하세요.
+- 광고(announcements)는 주보의 다음 3개 섹션에 있는 모든 항목을 빠짐없이 추출하되, 각 항목의 `tag` 값을 정확히 `"01 중앙소식"`, `"02 유관기관 소식"`, `"03 담임목사 주요 주간사역"` 중 하나로 통일해서 넣으세요.
+  - "01 중앙소식": 교회 일반 광고·예배·행사·임명·모집 등 모든 소식
+  - "02 유관기관 소식": 중앙복지재단, 중앙예닮학교 등 유관기관의 모든 소식
+  - "03 담임목사 주요 주간사역": 담임목사님의 주간 사역 일정 (날짜/요일/일정 단위로 항목을 나누어 넣기)
 - 2페이지 찬송(hymn)은 주보에 장수와 제목만 있더라도, 해당 새찬송가의 1절부터 마지막 절(보통 3~4절)까지 전체 가사를 채워 verses 배열로 넣으세요.
 - 4페이지 성경 본문(bibleVerses)도 주보에 장절(bibleRef)만 적혀 있다면, 개역개정 본문으로 해당 절을 모두 채워 넣으세요.
 - 1부, 2부, 3부 표의 열(세로 칸) 위치를 정확히 구분해서 읽으세요.
@@ -192,7 +196,9 @@ def main():
     "3": { "prayer": "", "offeringPrayer": "", "offeringSong": "", "scriptureReader": "", "choir": "", "choirSong": "" }
   },
   "announcements": [
-    {"tag": "카테고리", "title": "실제 주보 광고 제목", "body": "실제 주보 광고 내용"}
+    {"tag": "01 중앙소식", "title": "실제 주보 소식 제목", "body": "실제 주보 소식 내용"},
+    {"tag": "02 유관기관 소식", "title": "기관명 또는 소식 제목", "body": "상세 내용"},
+    {"tag": "03 담임목사 주요 주간사역", "title": "날짜/요일 또는 사역 제목", "body": "세부 일정 및 장소"}
   ]
 }
 """
