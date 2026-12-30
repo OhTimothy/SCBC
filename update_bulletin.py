@@ -214,7 +214,8 @@ def main():
     contents.append(prompt)
 
     response = None
-    for attempt in range(3):
+    max_attempts = 5
+    for attempt in range(max_attempts):
         try:
             response = client.models.generate_content(
                 model="gemini-3.5-flash-lite",
@@ -226,13 +227,14 @@ def main():
             break
         except Exception as e:
             if "503" in str(e) or "UNAVAILABLE" in str(e):
-                print(f"서버 일시 과부하(503). 15초 후 재시도합니다... ({attempt + 1}/3)")
-                time.sleep(15)
+                wait_sec = 15 * (attempt + 1)
+                print(f"서버 일시 과부하(503). {wait_sec}초 후 재시도합니다... ({attempt + 1}/{max_attempts})")
+                time.sleep(wait_sec)
             else:
                 raise
 
     if response is None:
-        raise RuntimeError("3회 재시도에도 Gemini 서버 응답이 없습니다.")
+        raise RuntimeError(f"{max_attempts}회 재시도에도 Gemini 서버 응답이 없습니다.")
 
     data = json.loads(response.text)
 
