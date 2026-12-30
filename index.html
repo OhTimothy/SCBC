@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>수원중앙침례교회 주일예배 순서지</title>
+  <style>
+    :root {
+      --navy: #14213d;
+      --navy-soft: #1f325c;
+      --gold: #c59d5f;
+      --cream: #f8f5ef;
+      --card: #ffffff;
+      --text: #1f2430;
+      --muted: #667085;
+      --border: #e6dfd3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      background: #ece8e0;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: var(--cream);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 30px rgba(20, 33, 61, 0.12);
+    }
+    /* 최상단 헤더 */
+    .header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #fff;
+      padding: 20px 18px 16px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .church-name { font-size: 13px; letter-spacing: 0.04em; color: #f1dec0; font-weight: 600; }
+    .date-badge {
+      font-size: 12px;
+      background: rgba(255,255,255,0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #fff;
+    }
+    .motto { font-size: 19px; font-weight: 700; margin-top: 2px; }
+    .motto-verse { font-size: 12px; color: rgba(255,255,255,0.78); margin-top: 3px; }
+
+    /* 1부 / 2부 / 3부 탭 */
+    .service-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+      background: rgba(0,0,0,0.22);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .service-tab {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.78);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 0;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .service-tab.active {
+      background: var(--gold);
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    /* 페이지 공통 */
+    .content {
+      flex: 1;
+      padding: 16px 14px 86px;
+      overflow-y: auto;
+    }
+    .page { display: none; animation: fadeIn 0.22s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 상단 서브헤더 (홈으로 버튼) */
+    .sub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .sub-title { font-size: 18px; font-weight: 700; color: var(--navy); }
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 설교 요약 카드 */
+    .sermon-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .sermon-label { font-size: 11px; font-weight: 700; color: var(--gold); letter-spacing: 0.05em; }
+    .sermon-title { font-size: 17px; font-weight: 700; color: var(--navy); margin-top: 3px; }
+    .sermon-ref { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    /* 1페이지 순서지 리스트 */
+    .order-list {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-bottom: 1px solid #f0ebe2;
+      transition: background 0.15s;
+    }
+    .order-item:last-child { border-bottom: none; }
+    .order-item.clickable { cursor: pointer; }
+    .order-item.clickable:active { background: #f3ede2; }
+    .order-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #f2ece1;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .order-body { flex: 1; min-width: 0; }
+    .order-title-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stand-icon { width: 15px; height: 15px; color: var(--gold); flex-shrink: 0; }
+    .order-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+    .order-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--navy);
+      background: #efe6d5;
+      padding: 4px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* 글자 크기 컨트롤 */
+    .font-controls {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      justify-content: flex-end;
+    }
+    .font-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--navy);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 2페이지 찬송 가사 */
+    .hymn-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 16px;
+    }
+    .hymn-num { font-size: 12px; font-weight: 700; color: var(--gold); }
+    .hymn-title { font-size: 19px; font-weight: 700; color: var(--navy); margin: 4px 0 16px; }
+    .hymn-verse {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px dashed #e6dfd3;
+    }
+    .hymn-verse:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .verse-label { font-size: 12px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+    .verse-text { line-height: 1.8; white-space: pre-line; color: var(--text); }
+
+    /* 3페이지 광고 박스 카드 */
+    .ad-list { display: flex; flex-direction: column; gap: 12px; }
+    .ad-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      box-shadow: 0 2px 6px rgba(20, 33, 61, 0.04);
+    }
+    .ad-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--navy);
+      background: #efe6d5;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 7px;
+    }
+    .ad-title { font-size: 15.5px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+    .ad-body { font-size: 13.5px; color: #3d4452; line-height: 1.6; white-space: pre-line; }
+
+    /* 4페이지 성경 본문 */
+    .bible-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 16px;
+    }
+    .bible-ref-title { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 14px; }
+    .bible-line { margin-bottom: 12px; line-height: 1.75; }
+    .bible-vnum { font-weight: 700; color: var(--gold); margin-right: 6px; font-size: 0.9em; }
+
+    /* 5페이지 연결 버튼 */
+    .link-list { display: flex; flex-direction: column; gap: 12px; }
+    .link-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .link-btn span:last-child { color: var(--gold); font-size: 18px; }
+
+    /* 하단 탭 네비게이션 */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      height: 64px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 20;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .tab-btn.active { color: var(--navy); font-weight: 700; }
+    .tab-btn svg { width: 20px; height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-top">
+        <span class="church-name">수원중앙침례교회</span>
+        <span class="date-badge" id="bulletin-date">2026년 12월 27일</span>
+      </div>
+      <div class="motto" id="church-motto">예수님 닮아, 예수님처럼</div>
+      <div class="motto-verse" id="motto-verse">에베소서 5장 1절 (새번역)</div>
+
+      <div class="service-tabs" id="service-tabs">
+        <button class="service-tab active" data-service="1">1부 예배</button>
+        <button class="service-tab" data-service="2">2부 예배</button>
+        <button class="service-tab" data-service="3">3부 예배</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1페이지: 순서지 -->
+      <section class="page active" id="page-1">
+        <div class="sermon-card">
+          <div class="sermon-label">주일 말씀</div>
+          <div class="sermon-title" id="sermon-title">두 가지 마지막</div>
+          <div class="sermon-ref" id="sermon-ref">로마서 6:20-23</div>
+        </div>
+        <div class="order-list" id="order-list"></div>
+      </section>
+
+      <!-- 2페이지: 찬송 가사 -->
+      <section class="page" id="page-2">
+        <div class="sub-header">
+          <div class="sub-title">찬송 가사</div>
+          <button class="home-btn" onclick="goPage(1)">← 홈으로</button>
+        </div>
+        <div class="font-controls">
+          <button class="font-btn" onclick="changeFont('hymn', -1)">가-</button>
+          <button class="font-btn" onclick="changeFont('hymn', 1)">가+</button>
+        </div>
+        <div class="hymn-card" id="hymn-container"></div>
+      </section>
+
+      <!-- 3페이지: 광고 -->
+      <section class="page" id="page-3">
+        <div class="sub-header">
+          <div class="sub-title">교회 소식 · 광고</div>
+          <button class="home-btn" onclick="goPage(1)">← 홈으로</button>
+        </div>
+        <div class="ad-list" id="ad-list"></div>
+      </section>
+
+      <!-- 4페이지: 성경 본문 -->
+      <section class="page" id="page-4">
+        <div class="sub-header">
+          <div class="sub-title">성경 본문 (개역개정)</div>
+          <button class="home-btn" onclick="goPage(1)">← 홈으로</button>
+        </div>
+        <div class="font-controls">
+          <button class="font-btn" onclick="changeFont('bible', -1)">가-</button>
+          <button class="font-btn" onclick="changeFont('bible', 1)">가+</button>
+        </div>
+        <div class="bible-card" id="bible-container"></div>
+      </section>
+
+      <!-- 5페이지: 유튜브 & 홈페이지 -->
+      <section class="page" id="page-5">
+        <div class="sub-header">
+          <div class="sub-title">채널 및 홈페이지</div>
+          <button class="home-btn" onclick="goPage(1)">← 홈으로</button>
+        </div>
+        <div class="link-list">
+          <a class="link-btn" href="https://www.youtube.com/@centralbaptist" target="_blank" rel="noopener">
+            <span>수원중앙침례교회 유튜브 채널</span>
+            <span>↗</span>
+          </a>
+          <a class="link-btn" href="https://central.or.kr/" target="_blank" rel="noopener">
+            <span>교회 공식 홈페이지</span>
+            <span>↗</span>
+          </a>
+          <a class="link-btn" id="weekly-board-link" href="https://central.or.kr/sharing/weekly/" target="_blank" rel="noopener">
+            <span>주보 게시판 바로가기</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-page="1" onclick="goPage(1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>순서지</span>
+      </button>
+      <button class="tab-btn" data-page="2" onclick="goPage(2)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>찬송</span>
+      </button>
+      <button class="tab-btn" data-page="3" onclick="goPage(3)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>광고</span>
+      </button>
+      <button class="tab-btn" data-page="4" onclick="goPage(4)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>본문</span>
+      </button>
+      <button class="tab-btn" data-page="5" onclick="goPage(5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>연결</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // 일어서 있는 사람 아이콘 (입례 표시용)
+    const STAND_ICON = `<svg class="stand-icon" viewBox="0 0 24 24" fill="currentColor" aria-label="일어서기"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7.8c-2 0-3.3 1.2-3.5 3.2l-.4 4.2h2.1v5.8h1.6v-5.2h.4V21h1.6v-5.8h2.1l-.4-4.2c-.2-2-1.5-3.2-3.5-3.2z"/></svg>`;
+
+    // data.json 로드 전/실패 시 사용할 기본 데이터 (2026년 12월 27일 주일예배 기준)
+    const FALLBACK_DATA = {
+      date: "2026년 12월 27일",
+      motto: "예수님 닮아, 예수님처럼",
+      mottoVerse: "에베소서 5장 1절 (새번역)",
+      sermonTitle: "두 가지 마지막",
+      bibleRef: "로마서 6:20-23",
+      sourceUrl: "https://central.or.kr/sharing/weekly/",
+      bibleVerses: [
+        { verse: 20, text: "너희가 죄의 종이 되었을 때에는 의에 대하여 자유로웠느니라" },
+        { verse: 21, text: "너희가 그 때에 무슨 열매를 얻었느냐 이제는 너희가 그 일을 부끄러워하나니 이는 그 마지막이 사망임이라" },
+        { verse: 22, text: "그러나 이제는 너희가 죄로부터 해방되고 하나님께 종이 되어 거룩함에 이르는 열매를 맺었으니 그 마지막은 영생이라" },
+        { verse: 23, text: "죄의 삯은 사망이요 하나님의 은사는 그리스도 예수 우리 주 안에 있는 영생이니라" }
+      ],
+      hymn: {
+        number: "8",
+        title: "거룩 거룩 거룩 전능하신 주님",
+        verses: [
+          "거룩 거룩 거룩 전능하신 주님\n이른 아침 우리 주를 찬송합니다\n거룩 거룩 거룩 자비하신 주님\n성삼위일체 우리 주로다",
+          "거룩 거룩 거룩 주의 보좌 앞에\n모든 성도 면류관을 벗어 드리네\n천군 천사 모두 주께 굴복하니\n영원히 위에 계신 주로다",
+          "거룩 거룩 거룩 주의 빛난 영광\n모든 죄인 눈 어두워 보지 못하네\n거룩하신 이가 주님밖에 없네\n권능과 사랑 온전하시도다",
+          "거룩 거룩 거룩 전능하신 주님\n천지 만물 모두 주를 찬송합니다\n거룩 거룩 거룩 자비하신 주님\n성삼위일체 우리 주로다 아멘"
+        ]
+      },
+      services: {
+        "1": {
+          prayer: "오정환 목사",
+          offeringPrayer: "김성환 집사",
+          offeringSong: "Awake 찬양팀 · 거룩하신 하나님 주께 감사 드리세",
+          scriptureReader: "전정선 권사",
+          choir: "로고스 찬양대",
+          choirSong: "주의 모든 일에 감사드리며"
+        },
+        "2": {
+          prayer: "주보 참조",
+          offeringPrayer: "주보 참조",
+          offeringSong: "주보 참조",
+          scriptureReader: "주보 참조",
+          choir: "2부 찬양대",
+          choirSong: "주보 참조"
+        },
+        "3": {
+          prayer: "주보 참조",
+          offeringPrayer: "주보 참조",
+          offeringSong: "주보 참조",
+          scriptureReader: "주보 참조",
+          choir: "3부 찬양대",
+          choirSong: "주보 참조"
+        }
+      },
+      announcements: [
+        {
+          tag: "안내",
+          title: "주보 데이터 연동 대기 중",
+          body: "GitHub Actions가 매주 토요일 오후 4시에 data.json을 생성하면 이 영역에 해당 주일 주보의 실제 광고가 개별 박스로 표시됩니다."
+        }
+      ]
+    };
+
+    let appData = FALLBACK_DATA;
+    let currentService = getAutoService();
+    const fontSizes = { hymn: 16, bible: 16 };
+
+    // 주일 오전 08:00(2부), 10:20(3부) 자동 전환 로직
+    function getAutoService() {
+      const now = new Date();
+      if (now.getDay() !== 0) return "1"; // 평일·토요일은 1부
+      const mins = now.getHours() * 60 + now.getMinutes();
+      if (mins >= 10 * 60 + 20) return "3";
+      if (mins >= 8 * 60) return "2";
+      return "1";
+    }
+
+    function renderAll() {
+      document.getElementById("bulletin-date").textContent = appData.date || "";
+      document.getElementById("church-motto").textContent = appData.motto || "";
+      document.getElementById("motto-verse").textContent = appData.mottoVerse || "";
+      document.getElementById("sermon-title").textContent = appData.sermonTitle || "";
+      document.getElementById("sermon-ref").textContent = appData.bibleRef || "";
+      if (appData.sourceUrl) {
+        document.getElementById("weekly-board-link").href = appData.sourceUrl;
+      }
+
+      document.querySelectorAll(".service-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.service === currentService);
+      });
+
+      renderOrder();
+      renderHymn();
+      renderAds();
+      renderBible();
+    }
+
+    function renderOrder() {
+      const svc = (appData.services && appData.services[currentService]) || {};
+      const items = [
+        { num: "01", title: "경배와 찬양", sub: "" },
+        { num: "02", title: "주기도문송", stand: true, sub: "" },
+        { num: "03", title: "목회기도", sub: svc.prayer || "" },
+        { num: "04", title: "찬송", sub: `새찬송가 ${appData.hymn?.number || ""}장 · ${appData.hymn?.title || ""}`, page: 2, badge: "가사" },
+        { num: "05", title: "광고 (영상)", sub: "교회 소식 확인", page: 3, badge: "광고" },
+        { num: "06", title: "봉헌기도 (봉헌송)", sub: [svc.offeringPrayer, svc.offeringSong].filter(Boolean).join(" / ") },
+        { num: "07", title: "시편송", stand: true, sub: "만복의 근원 하나님" },
+        { num: "08", title: "성경봉독", sub: [svc.scriptureReader, appData.bibleRef].filter(Boolean).join(" · "), page: 4, badge: "본문" },
+        { num: "09", title: "찬양대 찬양", sub: [svc.choir, svc.choirSong].filter(Boolean).join(" · ") },
+        { num: "10", title: "말씀", sub: appData.sermonTitle || "" },
+        { num: "11", title: "축도", sub: "" }
+      ];
+
+      const list = document.getElementById("order-list");
+      list.innerHTML = items.map(it => `
+        <div class="order-item ${it.page ? "clickable" : ""}" ${it.page ? `onclick="goPage(${it.page})"` : ""}>
+          <div class="order-num">${it.num}</div>
+          <div class="order-body">
+            <div class="order-title-row">
+              <span>${it.title}</span>
+              ${it.stand ? STAND_ICON : ""}
+            </div>
+            ${it.sub ? `<div class="order-sub">${it.sub}</div>` : ""}
+          </div>
+          ${it.badge ? `<div class="order-badge">${it.badge}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderHymn() {
+      const h = appData.hymn || { number: "", title: "", verses: [] };
+      const container = document.getElementById("hymn-container");
+      container.innerHTML = `
+        <div class="hymn-num">새찬송가 ${h.number}장</div>
+        <div class="hymn-title">${h.title}</div>
+        ${(h.verses || []).map((v, i) => `
+          <div class="hymn-verse">
+            <div class="verse-label">${i + 1}절</div>
+            <div class="verse-text" style="font-size:${fontSizes.hymn}px">${v}</div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function renderAds() {
+      const ads = appData.announcements || [];
+      const list = document.getElementById("ad-list");
+      if (!ads.length) {
+        list.innerHTML = `<div class="ad-card"><div class="ad-body">등록된 광고가 없습니다.</div></div>`;
+        return;
+      }
+      list.innerHTML = ads.map(ad => `
+        <article class="ad-card">
+          ${ad.tag ? `<span class="ad-tag">${ad.tag}</span>` : ""}
+          <h3 class="ad-title">${ad.title || ""}</h3>
+          <p class="ad-body">${ad.body || ""}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderBible() {
+      const container = document.getElementById("bible-container");
+      container.innerHTML = `
+        <div class="bible-ref-title">${appData.bibleRef || ""}</div>
+        ${(appData.bibleVerses || []).map(v => `
+          <p class="bible-line" style="font-size:${fontSizes.bible}px">
+            <span class="bible-vnum">${v.verse}</span>${v.text}
+          </p>
+        `).join("")}
+      `;
+    }
+
+    function goPage(num) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById(`page-${num}`).classList.add("active");
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.page) === num);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function changeFont(target, delta) {
+      fontSizes[target] = Math.min(24, Math.max(13, fontSizes[target] + delta));
+      if (target === "hymn") renderHymn();
+      if (target === "bible") renderBible();
+    }
+
+    document.getElementById("service-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".service-tab");
+      if (!btn) return;
+      currentService = btn.dataset.service;
+      renderAll();
+    });
+
+    // data.json 로드 (캐시 방지를 위해 timestamp 추가)
+    fetch(`data.json?t=${Date.now()}`)
+      .then(res => (res.ok ? res.json() : Promise.reject()))
+      .then(json => {
+        appData = json;
+        renderAll();
+      })
+      .catch(() => {
+        renderAll();
+      });
+  </script>
+</body>
+</html>
