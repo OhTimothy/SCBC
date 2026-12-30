@@ -8,10 +8,12 @@ from google import genai
 from google.genai import types
 
 LIST_URL = "https://central.or.kr/sharing/weekly/"
-HEADERS = {"User-Agent": "Mozilla/5.0"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+}
 
 def get_latest_bulletin_files():
-    """주보 게시판에서 가장 최신 글의 이미지/PDF URL 목록을 가져옵니다."""
+    """주보 게시판(KBoard)에서 가장 최신 글의 이미지/PDF URL 목록을 가져옵니다."""
     res = requests.get(LIST_URL, headers=HEADERS, timeout=20)
     res.raise_for_status()
     soup = BeautifulSoup(res.text, "html.parser")
@@ -21,9 +23,16 @@ def get_latest_bulletin_files():
     for a in soup.select("a[href]"):
         href = a["href"]
         text = a.get_text(strip=True)
-        if re.search(r"202\d년\s*\d+월\s*\d+일", text):
+        if "mod=document" in href and re.search(r"202\d년\s*\d+월\s*\d+일", text):
             post_link = urljoin(LIST_URL, href)
             break
+
+    if not post_link:
+        for a in soup.select("a[href]"):
+            text = a.get_text(strip=True)
+            if re.search(r"202\d년\s*\d+월\s*\d+일", text):
+                post_link = urljoin(LIST_URL, a["href"])
+                break
 
     if not post_link:
         raise ValueError("최신 주보 게시물 링크를 찾지 못했습니다.")
@@ -32,37 +41,74 @@ def get_latest_bulletin_files():
     post_res.raise_for_status()
     post_soup = BeautifulSoup(post_res.text, "html.parser")
 
-    # 본문 내 PDF 또는 주보 이미지 수집
     files = []
-    for a in post_soup.select("a[href$='.pdf'], a[href*='download']"):
-        files.append(urljoin(post_link, a["href"]))
+
+    # 1) KBoard 첨부파일 다운로드 링크 / PDF 링크 우선 탐색
+    for a in post_soup.select(
+        ".kboard-attach a[href], a[href*='action=kboard_file_download'], a[href$='.pdf'], a[href*='.pdf?']"
+    ):
+        href = a.get("href", "")
+        if href and href not in files:
+            files.append(urljoin(post_link, href))
+
+    # 2) 본문 내 주보 이미지 탐색 (KBoard / 워드프레스 공통)
     if not files:
-        for img in post_soup.select("article img, .board_view img, .entry-content img"):
-            src = img.get("src")
-            if src:
-                files.append(urljoin(post_link, src))
+        selectors = [
+            ".kboard-content img",
+            ".kboard-document-wrap img",
+            ".entry-content img",
+            "article img",
+            "img[src*='wp-content/uploads']",
+            "img[src*='kboard_attached']",
+        ]
+        for sel in selectors:
+            for img in post_soup.select(sel):
+                src = img.get("src") or img.get("data-src") or ""
+                if not src or src.startswith("data:"):
+                    continue
+                # 아이콘/로고/이모지 제외
+                if any(skip in src.lower() for skip in ["logo", "icon", "emoji", "avatar", "button"]):
+                    continue
+                full_url = urljoin(post_link, src)
+                if full_url not in files:
+                    files.append(full_url)
+
+    # 3) 여전히 못 찾았을 때 디버깅용 출력
+    if not files:
+        all_imgs = [img.get("src") for img in post_soup.select("img") if img.get("src")]
+        print("게시물 내 발견된 전체 img 태그 수:", len(all_imgs))
+        for u in all_imgs[:10]:
+            print(" -", u)
 
     return post_link, files
 
 def download_file(url, idx):
     r = requests.get(url, headers=HEADERS, timeout=30)
     r.raise_for_status()
-    ctype = r.headers.get("Content-Type", "")
-    ext = ".pdf" if "pdf" in ctype or url.lower().endswith(".pdf") else ".jpg"
+    ctype = r.headers.get("Content-Type", "").lower()
+    if "pdf" in ctype or ".pdf" in url.lower():
+        ext, mime = ".pdf", "application/pdf"
+    elif "png" in ctype or ".png" in url.lower():
+        ext, mime = ".png", "image/png"
+    else:
+        ext, mime = ".jpg", "image/jpeg"
+
     path = f"/tmp/bulletin_{idx}{ext}"
     with open(path, "wb") as f:
         f.write(r.content)
-    return path, "application/pdf" if ext == ".pdf" else "image/jpeg"
+    return path, mime
 
 def main():
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     post_link, file_urls = get_latest_bulletin_files()
+    print("대상 게시물:", post_link)
+    print("수집된 파일:", file_urls)
 
     if not file_urls:
         raise ValueError(f"주보 파일(이미지/PDF)이 없습니다: {post_link}")
 
     contents = []
-    for idx, url in enumerate(file_urls[:6]):  # 최대 6개 파일(PDF 또는 이미지)
+    for idx, url in enumerate(file_urls[:6]):
         path, mime = download_file(url, idx)
         with open(path, "rb") as f:
             contents.append(types.Part.from_bytes(data=f.read(), mime_type=mime))
@@ -118,7 +164,6 @@ def main():
 
     data = json.loads(response.text)
 
-    # 안전장치: 필수 항목이 비어 있으면 기존 data.json을 덮어쓰지 않음
     if not data.get("sermonTitle") or not data.get("bibleRef"):
         raise ValueError("추출된 데이터에 필수 항목(설교 제목/본문)이 비어 있습니다.")
 
