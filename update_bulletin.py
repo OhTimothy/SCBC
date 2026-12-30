@@ -1,6 +1,7 @@
 import os
 import json
 import re
+import time
 from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
@@ -98,6 +99,60 @@ def download_file(url, idx):
         f.write(r.content)
     return path, mime
 
+def fetch_hymn_lyrics(hymn_number):
+    """한국찬송가공회(hymnkorea.org/48)에서 찬송가 장수로 검색해 실제 가사를 가져옵니다."""
+    digits = re.sub(r"\D", "", str(hymn_number or ""))
+    if not digits:
+        return []
+
+    num3 = digits.zfill(3)
+    search_url = f"https://hymnkorea.org/48?keyword_type=all&keyword={num3}%EC%9E%A5"
+    print("찬송가 검색:", search_url)
+
+    try:
+        res = requests.get(search_url, headers=HEADERS, timeout=15)
+        res.raise_for_status()
+        soup = BeautifulSoup(res.text, "html.parser")
+
+        # 검색 결과 목록에서 해당 장수(예: 008장 또는 8장) 게시글 링크 찾기
+        post_url = None
+        for a in soup.select("a[href]"):
+            text = a.get_text(strip=True)
+            if f"{num3}장" in text or f"{int(digits)}장" in text:
+                href = a["href"]
+                if "bmode=view" in href or "idx=" in href or "/48/" in href:
+                    post_url = urljoin(search_url, href)
+                    break
+
+        if not post_url:
+            print("찬송가 게시글 링크를 찾지 못했습니다.")
+            return []
+
+        post_res = requests.get(post_url, headers=HEADERS, timeout=15)
+        post_res.raise_for_status()
+        post_soup = BeautifulSoup(post_res.text, "html.parser")
+
+        # 본문 영역 텍스트 추출 (아임웹/일반 게시판 구조 대응)
+        content_el = (
+            post_soup.select_one(".board_txt_area")
+            or post_soup.select_one(".fr-view")
+            or post_soup.select_one("article")
+            or post_soup.select_one(".view_content")
+        )
+        if not content_el:
+            print("찬송가 본문 영역을 찾지 못했습니다.")
+            return []
+
+        raw_text = content_el.get_text("\n", strip=True)
+        # "1.", "2.", "1절", "2절" 패턴으로 절 나누기
+        parts = re.split(r"\n(?=\d+[\.\)]\s*|\d+절)", raw_text)
+        verses = [p.strip() for p in parts if len(p.strip()) > 10]
+        return verses
+
+    except Exception as e:
+        print(f"찬송가 크롤링 중 오류: {e}")
+        return []
+
 def main():
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     post_link, file_urls = get_latest_bulletin_files()
@@ -158,8 +213,6 @@ def main():
 """
     contents.append(prompt)
 
-    import time
-
     response = None
     for attempt in range(3):
         try:
@@ -185,6 +238,13 @@ def main():
 
     if not data.get("sermonTitle") or not data.get("bibleRef"):
         raise ValueError("추출된 데이터에 필수 항목(설교 제목/본문)이 비어 있습니다.")
+
+    # 한국찬송가공회에서 실제 가사 가져와 덮어쓰기
+    if data.get("hymn", {}).get("number"):
+        official_verses = fetch_hymn_lyrics(data["hymn"]["number"])
+        if official_verses:
+            data["hymn"]["verses"] = official_verses
+            print(f"찬송가 {data['hymn']['number']}장 공식 가사 {len(official_verses)}절 반영 완료")
 
     data["sourceUrl"] = post_link
     with open("data.json", "w", encoding="utf-8") as f:
