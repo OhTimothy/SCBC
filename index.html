@@ -556,7 +556,7 @@
         ${(h.verses || []).map((v, i) => `
           <div class="hymn-verse">
             <div class="verse-label">${i + 1}절</div>
-            <div class="verse-text" style="font-size:${fontSizes.hymn}px">${v}</div>
+            <div class="verse-text" style="font-size:${fontSizes.hymn}px">${v.replace(/^\(\d+\)\s*/, "")}</div>
           </div>
         `).join("")}
       `;
