@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from google import genai
 from google.genai import types
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LIST_URL = "https://central.or.kr/sharing/weekly/"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -106,8 +107,8 @@ def fetch_hymn_lyrics(hymn_number):
         return []
 
     num3 = digits.zfill(3)
-    # 상대 경로로 저장소 내 폴더 탐색
-    file_path = os.path.join("찬송가-가사TXT", f"{num3}.txt")
+    # 스크립트 파일 위치 기준으로 저장소 내 폴더 탐색
+    file_path = os.path.join(BASE_DIR, "찬송가-가사TXT", f"{num3}.txt")
 
     if not os.path.exists(file_path):
         print(f"찬송가 텍스트 파일을 찾지 못했습니다: {file_path}")
@@ -155,6 +156,7 @@ def main():
 첨부한 수원중앙침례교회 주보를 읽고 아래 JSON 형식으로만 정확히 추출하세요.
 주의:
 - 주보에 없는 담당자/광고 내용은 임의로 지어내지 말고 빈 문자열("")이나 빈 배열([])로 두세요.
+- 광고(announcements)는 주보의 모든 페이지(특히 소식/광고란)에 있는 모든 항목을 빠짐없이 하나씩 배열에 넣으세요. "예배", "모임", "모집", "안내", "교육" 등 적절한 tag를 붙이고, 제목(title)과 본문(body)을 그대로 추출하세요.
 - 2페이지 찬송(hymn)은 주보에 장수와 제목만 있더라도, 해당 새찬송가의 1절부터 마지막 절(보통 3~4절)까지 전체 가사를 채워 verses 배열로 넣으세요.
 - 4페이지 성경 본문(bibleVerses)도 주보에 장절(bibleRef)만 적혀 있다면, 개역개정 본문으로 해당 절을 모두 채워 넣으세요.
 - 1부, 2부, 3부 표의 열(세로 칸) 위치를 정확히 구분해서 읽으세요.
@@ -163,18 +165,18 @@ def main():
 - preacher에는 주보 '말씀' 칸에 적힌 설교자의 이름과 직분(호칭)을 그대로 넣으세요 (예: 고명진 담임목사).
 
 {
-  "date": "2026년 12월 27일",
+  "date": "YYYY년 M월 D일",
   "motto": "표어",
   "mottoVerse": "성경구절",
   "sermonTitle": "설교 제목",
   "preacher": "설교자 이름 및 호칭",
-  "bibleRef": "로마서 6:20-23",
+  "bibleRef": "성경 책이름 장:절 (예: 창세기 1:1-5)",
   "bibleVerses": [
-    {"verse": 20, "text": "개역개정 본문"}
+    {"verse": 1, "text": "개역개정 본문"}
   ],
   "hymn": {
-    "number": "8",
-    "title": "거룩 거룩 거룩 전능하신 주님",
+    "number": "장수 숫자만",
+    "title": "찬송가 제목",
     "verses": ["1절 전체 가사", "2절 전체 가사"]
   },
   "services": {
@@ -190,7 +192,7 @@ def main():
     "3": { "prayer": "", "offeringPrayer": "", "offeringSong": "", "scriptureReader": "", "choir": "", "choirSong": "" }
   },
   "announcements": [
-    {"tag": "예배", "title": "광고 제목", "body": "광고 상세 내용"}
+    {"tag": "카테고리", "title": "실제 주보 광고 제목", "body": "실제 주보 광고 내용"}
   ]
 }
 """
@@ -224,7 +226,7 @@ def main():
     if not data.get("sermonTitle") or not data.get("bibleRef"):
         raise ValueError("추출된 데이터에 필수 항목(설교 제목/본문)이 비어 있습니다.")
 
-    # 한국찬송가공회에서 실제 가사 가져와 덮어쓰기
+    # 저장소 내 찬송가-가사TXT 폴더에서 실제 가사 가져와 덮어쓰기
     if data.get("hymn", {}).get("number"):
         official_verses = fetch_hymn_lyrics(data["hymn"]["number"])
         if official_verses:
