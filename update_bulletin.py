@@ -126,6 +126,7 @@ def main():
   "motto": "표어",
   "mottoVerse": "성경구절",
   "sermonTitle": "설교 제목",
+  "preacher": "설교자 이름 및 호칭 (예: 김요셉 목사)",
   "bibleRef": "로마서 6:20-23",
   "bibleVerses": [
     {"verse": 20, "text": "개역개정 본문"}
