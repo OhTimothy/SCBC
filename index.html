@@ -1,3 +1,8 @@
+지금까지 요청하신 모든 수정 사항(CSS `*` 오타 수정, 유튜브 `https://` 추가, 광고차단기 우회용 `notice-` 클래스 변경, 찬송가 앞 `(1)` 번호 제거, 10번 말씀 설교자 표시, 광고 페이지 글씨 크기 조절, 단추형 제목 1개만 표시, `일시:`/`장소:` 분리 및 볼드체, `01 중앙소식` · `02 유관기관 소식` · `03 담임목사 주요 주간사역` 섹션 분류)을 한 번에 반영한 **`index.html` 전문**입니다.
+
+그대로 복사해서 GitHub의 `index.html`에 덮어씌우시고 저장(**Commit changes...**)하시면 됩니다.
+
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -237,16 +242,15 @@
     }
     .notice-tag {
       display: inline-block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--navy);
       background: #efe6d5;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 6px;
-      margin-bottom: 7px;
+      margin-bottom: 10px;
     }
-    .notice-title { font-size: 15.5px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
-    .notice-body { font-size: 13.5px; color: #3d4452; line-height: 1.7; white-space: pre-line; }
+    .notice-body { font-size: 14px; color: #3d4452; line-height: 1.75; white-space: pre-line; }
 
     /* 4페이지 성경 본문 */
     .bible-card {
@@ -354,6 +358,10 @@
         <div class="sub-header">
           <div class="sub-title">교회 소식 · 광고</div>
           <button class="home-btn" onclick="goPage(1)">← 홈으로</button>
+        </div>
+        <div class="font-controls">
+          <button class="font-btn" onclick="changeFont('notice', -1)">가-</button>
+          <button class="font-btn" onclick="changeFont('notice', 1)">가+</button>
         </div>
         <div class="notice-list" id="notice-list"></div>
       </section>
@@ -474,7 +482,7 @@
       },
       announcements: [
         {
-          tag: "안내",
+          tag: "01 중앙소식",
           title: "주보 데이터 연동 대기 중",
           body: "GitHub Actions가 매주 토요일 오후 4시에 data.json을 생성하면 이 영역에 해당 주일 주보의 실제 광고가 개별 박스로 표시됩니다."
         }
@@ -483,7 +491,7 @@
 
     let appData = FALLBACK_DATA;
     let currentService = getAutoService();
-    const fontSizes = { hymn: 16, bible: 16 };
+    const fontSizes = { hymn: 16, bible: 16, notice: 14 };
 
     // 주일 오전 08:00(2부), 10:20(3부) 자동 전환 로직
     function getAutoService() {
@@ -495,22 +503,30 @@
       return "1";
     }
 
-    // 광고 본문 항목별 자동 줄바꿈 포맷터
+    // 광고 본문 자동 줄바꿈 + 일시/장소 분리 + 라벨 볼드체 포맷터
     function formatNoticeBody(text) {
       if (!text) return "";
-      let formatted = String(text);
+      let s = String(text);
 
-      // 1) 주요 항목 라벨 앞에서 줄바꿈
-      formatted = formatted.replace(/\s*(일시\s*\/\s*장소:|일시:|장소:|문의:|대상자?:|내용:|졸업\s*예배:|진급\s*예배:|원로장로\s*대상자:|은퇴장로\s*대상자:|※)/g, "\n$1");
+      // HTML 특수문자 이스케이프 (안전 처리)
+      s = s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-      // 2) 항목 구분용 슬래시(" / ")를 줄바꿈으로 정리
-      formatted = formatted.replace(/\s+\/\s+/g, "\n");
+      // 1) "일시 / 장소: A / B" 형태를 "일시: A\n장소: B"로 분리
+      s = s.replace(/일시\s*\/\s*장소\s*:\s*([^/\n]+?)\s*\/\s*([^/\n]+)/g, "일시: $1\n장소: $2");
 
-      // 3) "일시\n장소:" 처럼 쪼개진 부분만 다시 "일시 / 장소:"로 복원
-      formatted = formatted.replace(/일시\s*\n\s*장소:/g, "일시 / 장소:");
+      // 2) 주요 항목 라벨 앞에서 줄바꿈
+      s = s.replace(/\s*(일시:|장소:|문의:|대상자?:|내용:|졸업\s*예배:|진급\s*예배:|원로장로\s*대상자:|은퇴장로\s*대상자:|※)/g, "\n$1");
 
-      // 4) 맨 앞/중복 줄바꿈 정리
-      return formatted.replace(/\n{2,}/g, "\n").trim();
+      // 3) 항목 구분용 슬래시(" / ")를 줄바꿈으로 정리
+      s = s.replace(/\s+\/\s+/g, "\n");
+
+      // 4) 중복 줄바꿈 정리
+      s = s.replace(/\n{2,}/g, "\n").trim();
+
+      // 5) 라벨 볼드체 처리
+      s = s.replace(/^(일시:|장소:|문의:|대상자?:|내용:|졸업\s*예배:|진급\s*예배:|원로장로\s*대상자:|은퇴장로\s*대상자:)/gm, "<strong>$1</strong>");
+
+      return s;
     }
 
     function renderAll() {
@@ -587,13 +603,47 @@
         list.innerHTML = `<div class="notice-card"><div class="notice-body">등록된 광고가 없습니다.</div></div>`;
         return;
       }
-      list.innerHTML = notices.map(item => `
-        <article class="notice-card">
-          ${item.tag ? `<span class="notice-tag">${item.tag}</span>` : ""}
-          <h3 class="notice-title">${item.title || ""}</h3>
-          <p class="notice-body">${formatNoticeBody(item.body || "")}</p>
-        </article>
-      `).join("");
+
+      const sectionOrder = [
+        "01 중앙소식",
+        "02 유관기관 소식",
+        "03 담임목사 주요 주간사역"
+      ];
+
+      // 01/02/03 섹션이 있으면 묶어서 표시, 없으면 일반 카드 목록으로 표시
+      const hasSections = notices.some(item => sectionOrder.includes(item.tag));
+
+      const cardHTML = (item) => {
+        const badgeText = item.title || item.tag || "";
+        return `
+          <article class="notice-card">
+            ${badgeText ? `<span class="notice-tag" style="font-size:${Math.max(12, fontSizes.notice - 1)}px;">${badgeText}</span>` : ""}
+            <p class="notice-body" style="font-size:${fontSizes.notice}px">${formatNoticeBody(item.body || "")}</p>
+          </article>
+        `;
+      };
+
+      if (hasSections) {
+        const grouped = {};
+        notices.forEach(item => {
+          const key = sectionOrder.includes(item.tag) ? item.tag : "01 중앙소식";
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(item);
+        });
+
+        list.innerHTML = sectionOrder
+          .filter(sec => grouped[sec] && grouped[sec].length)
+          .map(sec => `
+            <div class="notice-section">
+              <h3 style="font-size:15px; font-weight:700; color:var(--navy); margin:16px 0 8px; padding-left:6px; border-left:3px solid var(--gold);">${sec}</h3>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${grouped[sec].map(cardHTML).join("")}
+              </div>
+            </div>
+          `).join("");
+      } else {
+        list.innerHTML = notices.map(cardHTML).join("");
+      }
     }
 
     function renderBible() {
@@ -618,9 +668,10 @@
     }
 
     function changeFont(target, delta) {
-      fontSizes[target] = Math.min(24, Math.max(13, fontSizes[target] + delta));
+      fontSizes[target] = Math.min(24, Math.max(12, fontSizes[target] + delta));
       if (target === "hymn") renderHymn();
       if (target === "bible") renderBible();
+      if (target === "notice") renderNotices();
     }
 
     document.getElementById("service-tabs").addEventListener("click", (e) => {
@@ -643,3 +694,5 @@
   </script>
 </body>
 </html>
+
+```
