@@ -100,58 +100,41 @@ def download_file(url, idx):
     return path, mime
 
 def fetch_hymn_lyrics(hymn_number):
-    """한국찬송가공회(hymnkorea.org/48)에서 찬송가 장수로 검색해 실제 가사를 가져옵니다."""
+    """저장소 내 찬송가-가사TXT/000.txt 파일에서 정확한 가사를 읽어옵니다."""
     digits = re.sub(r"\D", "", str(hymn_number or ""))
     if not digits:
         return []
 
     num3 = digits.zfill(3)
-    search_url = f"https://hymnkorea.org/48?keyword_type=all&keyword={num3}%EC%9E%A5"
-    print("찬송가 검색:", search_url)
+    # 상대 경로로 저장소 내 폴더 탐색
+    file_path = os.path.join("찬송가-가사TXT", f"{num3}.txt")
 
-    try:
-        res = requests.get(search_url, headers=HEADERS, timeout=15)
-        res.raise_for_status()
-        soup = BeautifulSoup(res.text, "html.parser")
-
-        # 검색 결과 목록에서 해당 장수(예: 008장 또는 8장) 게시글 링크 찾기
-        post_url = None
-        for a in soup.select("a[href]"):
-            text = a.get_text(strip=True)
-            if f"{num3}장" in text or f"{int(digits)}장" in text:
-                href = a["href"]
-                if "bmode=view" in href or "idx=" in href or "/48/" in href:
-                    post_url = urljoin(search_url, href)
-                    break
-
-        if not post_url:
-            print("찬송가 게시글 링크를 찾지 못했습니다.")
-            return []
-
-        post_res = requests.get(post_url, headers=HEADERS, timeout=15)
-        post_res.raise_for_status()
-        post_soup = BeautifulSoup(post_res.text, "html.parser")
-
-        # 본문 영역 텍스트 추출 (아임웹/일반 게시판 구조 대응)
-        content_el = (
-            post_soup.select_one(".board_txt_area")
-            or post_soup.select_one(".fr-view")
-            or post_soup.select_one("article")
-            or post_soup.select_one(".view_content")
-        )
-        if not content_el:
-            print("찬송가 본문 영역을 찾지 못했습니다.")
-            return []
-
-        raw_text = content_el.get_text("\n", strip=True)
-        # "1.", "2.", "1절", "2절" 패턴으로 절 나누기
-        parts = re.split(r"\n(?=\d+[\.\)]\s*|\d+절)", raw_text)
-        verses = [p.strip() for p in parts if len(p.strip()) > 10]
-        return verses
-
-    except Exception as e:
-        print(f"찬송가 크롤링 중 오류: {e}")
+    if not os.path.exists(file_path):
+        print(f"찬송가 텍스트 파일을 찾지 못했습니다: {file_path}")
         return []
+
+    raw_text = ""
+    for enc in ("utf-8-sig", "utf-8", "cp949", "euc-kr"):
+        try:
+            with open(file_path, "r", encoding=enc) as f:
+                raw_text = f.read().strip()
+            break
+        except UnicodeDecodeError:
+            continue
+
+    if not raw_text:
+        print(f"찬송가 파일 내용이 비어 있습니다: {file_path}")
+        return []
+
+    # 1) 빈 줄(\n\n) 기준으로 절 나누기 시도
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", raw_text) if b.strip()]
+    if len(blocks) >= 2:
+        return blocks
+
+    # 2) 빈 줄이 없다면 "1.", "2.", "1절", "2절" 패턴으로 절 나누기
+    parts = re.split(r"\n(?=\d+[\.\)]\s*|\d+절)", raw_text)
+    verses = [p.strip() for p in parts if p.strip()]
+    return verses if verses else [raw_text]
 
 def main():
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
