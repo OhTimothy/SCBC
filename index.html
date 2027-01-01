@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14213d" />
+  <link rel="manifest" href="manifest.json" />
   <title>수원중앙침례교회 주일예배 순서지</title>
   <style>
     :root {
@@ -272,6 +274,12 @@
       color: var(--navy);
       font-weight: 700;
       font-size: 15px;
+      width: 100%;
+      cursor: pointer;
+    }
+    .link-btn.install-btn {
+      background: #efe6d5;
+      border-color: var(--gold);
     }
     .link-btn span:last-child { color: var(--gold); font-size: 18px; }
 
@@ -378,13 +386,17 @@
         <div class="bible-card" id="bible-container"></div>
       </section>
 
-      <!-- 5페이지: 유튜브 & 홈페이지 -->
+      <!-- 5페이지: 유튜브 & 홈페이지 & 바탕화면 설치 -->
       <section class="page" id="page-5">
         <div class="sub-header">
           <div class="sub-title">채널 및 홈페이지</div>
           <button class="home-btn" onclick="goPage(1)">← 홈으로</button>
         </div>
         <div class="link-list">
+          <button type="button" class="link-btn install-btn" id="install-app-btn" onclick="installApp()">
+            <span>📲 스마트폰 바탕화면에 바로가기 추가</span>
+            <span>+</span>
+          </button>
           <a class="link-btn" href="https://www.youtube.com/@scbc.channel" target="_blank" rel="noopener">
             <span>수원중앙침례교회 유튜브 채널</span>
             <span>↗</span>
@@ -718,6 +730,42 @@
       .catch(() => {
         renderAll();
       });
+
+    // 서비스 워커 등록 (PWA 설치 조건)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    function installApp() {
+      // 이미 앱으로 실행 중인 경우
+      if (window.matchMedia("(display-mode: standalone)").matches) {
+        alert("이미 바탕화면에 설치되어 실행 중입니다.");
+        return;
+      }
+
+      // 안드로이드 등 원클릭 설치 팝업 지원 브라우저
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+        });
+        return;
+      }
+
+      // 아이폰(Safari) 등 수동 추가 안내
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isIOS) {
+        alert("아이폰(Safari)에서는 화면 하단의 [공유 버튼(↑)]을 누른 뒤\n[홈 화면에 추가]를 선택해 주세요.");
+      } else {
+        alert("브라우저 우측 상단 메뉴(⋮)에서 [홈 화면에 추가] 또는 [앱 설치]를 눌러주세요.");
+      }
+    }
   </script>
 </body>
 </html>
